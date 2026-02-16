@@ -1,17 +1,17 @@
 services:
   vllm:
-    image: vllm/vllm-openai:latest
+    image: vllm/vllm-openai:v0.6.3
     container_name: vllm
     restart: unless-stopped
     ports:
-      - "8000:8000"     # OpenAI-like API + /metrics
+      - "8000:8000"
     environment:
-      # Se o modelo exigir token do Hugging Face (gated), defina no .env
       - HF_TOKEN=${HF_TOKEN:-}
+      - NVIDIA_VISIBLE_DEVICES=all
+      # Variável para evitar fragmentação de memória PyTorch
+      - PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
     volumes:
-      # Cache de modelos do Hugging Face (evita baixar toda vez)
       - hf-cache:/root/.cache/huggingface
-    # GPU (NVIDIA) — requer NVIDIA Container Toolkit no host
     deploy:
       resources:
         reservations:
@@ -19,13 +19,31 @@ services:
             - driver: nvidia
               count: all
               capabilities: ["gpu"]
-    command: >
-      --model ${MODEL_ID:-Qwen/Qwen2.5-1.5B-Instruct}
-      --host 0.0.0.0
-      --port 8000
-      --api-key ${VLLM_API_KEY:-local-dev-key}
-      --gpu-memory-utilization ${GPU_MEM_UTIL:-0.90}
-      --max-model-len ${MAX_MODEL_LEN:-4096}
+    # CORREÇÃO: Apenas os argumentos, SEM o comando python
+    command:
+      - "--model"
+      - "${MODEL_ID:-Qwen/Qwen2.5-0.5B-Instruct}"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8000"
+      - "--api-key"
+      - "${VLLM_API_KEY:-local-dev-key}"
+      - "--gpu-memory-utilization"
+      - "${GPU_MEM_UTIL:-0.75}"
+      - "--max-model-len"
+      - "${MAX_MODEL_LEN:-4096}"
+      - "--max-num-seqs"
+      - "${MAX_NUM_SEQS:-64}"
+      - "--dtype"
+      - "float16"
+      - "--enforce-eager"
+    # IPC host para compartilhamento de memória
+    ipc: host
+    # Ulimits para memória travada
+    ulimits:
+      memlock: -1
+      stack: 67108864
 
   prometheus:
     image: prom/prometheus:latest
@@ -44,12 +62,10 @@ services:
     ports:
       - "3000:3000"
     environment:
-      # credenciais padrão (mude se quiser)
       - GF_SECURITY_ADMIN_USER=${GRAFANA_USER:-admin}
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASS:-admin}
     volumes:
       - grafana-data:/var/lib/grafana
-      # Provisiona automaticamente o datasource Prometheus
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
     depends_on:
       - prometheus

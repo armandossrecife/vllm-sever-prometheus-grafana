@@ -10,7 +10,7 @@ Passo a passo para implantar e executar
 Validação rápida (GPU):
 
 ```bash
-docker run --rm --gpus all nvidia/cuda:12.0-base nvidia-smi
+docker run --rm --gpus all nvidia/cuda:12.2.0-base-ubuntu22.04 nvidia-smi
 ```
 
 ## Passo 2 — Subir a stack
@@ -38,14 +38,18 @@ curl -s http://localhost:8000/v1/models | jq
 ### 3.2 Testar chat completion (com API key)
 
 ```bash
-curl -s http://localhost:8000/v1/chat/completions \
+curl http://localhost:8000/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer local-dev-key" \
   -d '{
-    "model": "Qwen/Qwen2.5-1.5B-Instruct",
-    "messages": [{"role":"user","content":"Explique o que é batching dinâmico no vLLM."}],
-    "temperature": 0.2
-  }' | jq
+    "model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "messages": [
+      {"role": "system", "content": "Você é um assistente útil."},
+      {"role": "user", "content": "Explique o que é IA em 50 frases."}
+    ],
+    "max_tokens": 2000,
+    "temperature": 0.7
+  }'
 ```
 
 > Se você mudar `MODEL_ID`, ajuste também o `"model"` da chamada (ou use o ID retornado em `/v1/models`).
@@ -122,3 +126,22 @@ Se você quiser, eu também posso te entregar:
 
 * um **dashboard Grafana pronto (JSON)** com painéis típicos (latência p95, tokens/s, fila, cache pressure), ou
 * uma versão com **Nginx** na frente do vLLM (TLS/rate limit) mantendo `/metrics` protegido.
+
+# Trobleshooting do container Nvidia vLLM
+
+```bash
+# 1. Parar containers antigos
+docker-compose down
+
+# 2. Limpar cache se necessário
+docker system prune -f
+
+# 3. Subir os containers
+docker-compose up -d
+
+# 4. Monitorar logs
+docker-compose logs -f vllm
+
+# 5. Testar a API
+curl http://localhost:8000/v1/models
+```
