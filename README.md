@@ -122,7 +122,7 @@ docker compose down -v
   * ou use um modelo menor
 * Para downloads mais rápidos, mantenha o volume `hf-cache` (já está no compose)
 
-Se você quiser, eu também posso te entregar:
+Sugestões:
 
 * um **dashboard Grafana pronto (JSON)** com painéis típicos (latência p95, tokens/s, fila, cache pressure), ou
 * uma versão com **Nginx** na frente do vLLM (TLS/rate limit) mantendo `/metrics` protegido.
